@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAQLAIN KARYIANA AND SUPER STORE MOMAN</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f4f7;color:#18232b;font-family:Arial,sans-serif}
+header{background:#123b2d;color:white;text-align:center;padding:22px 12px}
+header h1{font-size:22px;margin:0 0 7px}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;background:white;padding:12px}
+button{border:0;border-radius:7px;padding:11px 15px;background:#176b4b;color:white;font-weight:bold;cursor:pointer}
+button:hover{opacity:.85}
+nav button.active{background:#0d3024}
+.container{max-width:1100px;margin:22px auto;padding:0 13px}
+.page{display:none}.page.active{display:block}
+.panel,.card{background:white;padding:17px;border-radius:12px;margin-bottom:15px;box-shadow:0 3px 12px #0000000b}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card small{color:#657383}.card h2{color:#176b4b;margin:10px 0}
+label{font-size:14px;font-weight:bold}
+input{width:100%;padding:11px;border:1px solid #cbd5df;border-radius:7px;margin:6px 0 13px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.item{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;align-items:center;margin:8px 0}
+.item input{margin:0;min-width:0}
+.lineTotal{font-weight:bold;color:#176b4b}
+.remove{background:#c62828;padding:10px}
+.totalBox{background:#e4f3e9;padding:17px;border-radius:9px;margin:15px 0;text-align:right}
+.totalBox h2{margin:0;color:#176b4b}
+.tableWrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:750px}
+th,td{padding:10px;border-bottom:1px solid #e5e9ee;text-align:left;vertical-align:top}
+th{background:#edf3ef}
+.danger{background:#c62828}
+.muted{font-size:13px;color:#687587}
+.productDetails{min-width:190px;line-height:1.7}
+@media(max-width:650px){
+ header h1{font-size:18px}
+ .grid2{grid-template-columns:1fr}
+ .item{grid-template-columns:1fr 1fr auto}
+ .item .productName{grid-column:span 3}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>SAQLAIN KARYIANA AND SUPER STORE MOMAN</h1>
+<p>Store Management & Billing System</p>
+</header>
+
+<nav>
+<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+<button onclick="showPage('newbill',this)">New Bill</button>
+<button onclick="showPage('history',this)">Sales History</button>
+<button onclick="showPage('backup',this)">Backup</button>
+</nav>
+
+<div class="container">
+
+<section id="dashboard" class="page active">
+<h2>Dashboard</h2>
+<div class="cards">
+<div class="card"><small>Total Bills</small><h2 id="billCount">0</h2></div>
+<div class="card"><small>Total Sales</small><h2 id="salesTotal">Rs. 0</h2></div>
+<div class="card"><small>Received Amount</small><h2 id="receivedTotal">Rs. 0</h2></div>
+<div class="card"><small>Remaining Udhaar</small><h2 id="dueTotal">Rs. 0</h2></div>
+</div>
+<div class="panel">
+<h3>Recent Bills</h3>
+<div class="tableWrap">
+<table>
+<thead><tr><th>Bill</th><th>Customer</th><th>Total</th><th>Date</th></tr></thead>
+<tbody id="recentBills"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="newbill" class="page">
+<div class="panel">
+<h2>Create New Bill</h2>
+<div class="grid2">
+<div><label>Customer Name</label><input id="customer" placeholder="Customer name"></div>
+<div><label>Phone Number</label><input id="phone" placeholder="Phone number"></div>
+</div>
+<label>Date</label>
+<input id="billDate" type="date">
+
+<h3>Products / Prices</h3>
+<p class="muted">Sirf product ka naam aur price likhein. Quantity ka option nahi hai.</p>
+<div class="item muted">
+<div>Product Name</div><div>Price (Rs.)</div><div></div>
+</div>
+<div id="items"></div>
+<button type="button" onclick="addItem()">+ Add More Products</button>
+
+<div class="totalBox">
+<h2>Grand Total: Rs. <span id="grandTotal">0.00</span></h2>
+</div>
+
+<div class="grid2">
+<div><label>Received Amount (Rs.)</label><input id="received" type="number" min="0" step="any" value="0"></div>
+<div><label>Remaining Udhaar (Rs.)</label><input id="due" readonly value="0.00"></div>
+</div>
+
+<button id="saveButton" type="button" onclick="saveBill()">Save Bill</button>
+<button type="button" style="background:#687587" onclick="resetBill()">Clear Form</button>
+<p id="message" class="muted"></p>
+</div>
+</section>
+
+<section id="history" class="page">
+<div class="panel">
+<h2>Sales History / Customer Records</h2>
+<input id="search" placeholder="Search customer, phone, bill or product..." oninput="renderRecords()">
+<div class="tableWrap">
+<table>
+<thead>
+<tr><th>Bill No.</th><th>Customer</th><th>Phone</th><th>Products</th><th>Total</th><th>Received</th><th>Due</th><th>Date</th><th>Action</th></tr>
+</thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="backup" class="page">
+<div class="panel">
+<h2>Data Backup</h2>
+<p>Apne tamam sales records ki CSV file download karein.</p>
+<button onclick="exportCSV()">Download Sales Backup</button>
+<p class="muted">Browser ka data clear karne se records delete ho sakte hain. Backup zaroor rakhein.</p>
+</div>
+</section>
+
+</div>
+
+<script>
+"use strict";
+
+let bills=[];
+let db=null;
+let dbReady=false;
+
+const $=id=>document.getElementById(id);
+const format=n=>(Number(n)||0).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function showPage(id,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ if(id==="history")renderRecords();
+ if(id==="dashboard")renderDashboard();
+}
+
+function addItem(name="",price=""){
+ const row=document.createElement("div");
+ row.className="item";
+ row.innerHTML=`
+ <input class="productName" placeholder="Product name">
+ <input class="price" type="number" min="0" step="any" placeholder="Price">
+ <button type="button" class="remove">X</button>`;
+
+ row.querySelector(".productName").value=name;
+ row.querySelector(".price").value=price;
+
+ row.querySelector(".price").addEventListener("input",calculate);
+ row.querySelector(".price").addEventListener("change",calculate);
+
+ row.querySelector(".remove").addEventListener("click",()=>{
+  row.remove();
+  calculate();
+ });
+
+ $("items").appendChild(row);
+ calculate();
+}
+
+/* Automatic total calculation */
+function calculate(){
+ let grandTotal=0;
+
+ document.querySelectorAll("#items .item").forEach(row=>{
+  const price=parseFloat(row.querySelector(".price").value)||0;
+  grandTotal+=price;
+ });
+
+ $("grandTotal").textContent=format(grandTotal);
+
+ const received=Math.max(0,parseFloat($("received").value)||0);
+ $("due").value=format(Math.max(0,grandTotal-received));
+
+ return grandTotal;
+}
+
+$("received").addEventListener("input",calculate);
+$("received").addEventListener("change",calculate);
+
+/* IndexedDB storage */
+function openDatabase(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error("IndexedDB unavailable"));return;}
+  const request=indexedDB.open("SaqlainStoreDatabase",1);
+
+  request.onupgradeneeded=()=>{
+   if(!request.result.objectStoreNames.contains("bills")){
+    request.result.createObjectStore("bills",{keyPath:"id"});
+   }
+  };
+
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function getAllFromDB(){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("bills","readonly");
+  const request=tx.objectStore("bills").getAll();
+  request.onsuccess=()=>resolve(request.result||[]);
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function putInDB(bill){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("bills","readwrite");
+  tx.objectStore("bills").put(bill);
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||new Error("Save failed"));
+ });
+}
+
+function deleteFromDB(id){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("bills","readwrite");
+  tx.objectStore("bills").delete(id);
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||new Error("Delete failed"));
+ });
+}
+
+function localGet(){
+ try{
+  const result=JSON.parse(localStorage.getItem("saqlain_store_bills")||"[]");
+  return Array.isArray(result)?result:[];
+ }catch(e){return []}
+}
+function localSet(data){
+ localStorage.setItem("saqlain_store_bills",JSON.stringify(data));
+}
+
+function nextId(){
+ return bills.reduce((max,b)=>Math.max(max,Number(b.id)||0),0)+1;
+}
+
+async function startApp(){
+ $("billDate").value=new Date().toISOString().slice(0,10);
+
+ for(let i=0;i<7;i++)addItem();
+
+ try{
+  db=await openDatabase();
+  dbReady=true;
+  let saved=await getAllFromDB();
+  const old=localGet();
+
+  if(saved.length===0&&old.length){
+   for(const b of old)await putInDB(b);
+   saved=await getAllFromDB();
+  }
+  bills=saved;
+ }catch(error){
+  console.warn(error);
+  dbReady=false;
+  bills=localGet();
+ }
+
+ renderDashboard();
+ calculate();
+}
+
+async function saveBill(){
+ const customer=$("customer").value.trim();
+ if(!customer){alert("Customer name likhein.");return;}
+
+ const items=[];
+ for(const row of document.querySelectorAll("#items .item")){
+  const name=row.querySelector(".productName").value.trim();
+  const price=parseFloat(row.querySelector(".price").value)||0;
+
+  if(!name&&!price)continue;
+  if(!name||price<=0){
+   alert("Har product ka naam aur price sahi likhein.");
+   return;
+  }
+
+  items.push({name,price});
+ }
+
+ if(items.length===0){
+  alert("Kam az kam aik product ka naam aur price likhein.");
+  return;
+ }
+
+ const total=items.reduce((sum,item)=>sum+item.price,0);
+ const received=parseFloat($("received").value)||0;
+
+ if(received<0){
+  alert("Received amount negative nahi ho sakta.");
+  return;
+ }
+
+ const bill={
+  id:nextId(),
+  customer,
+  phone:$("phone").value.trim(),
+  date:$("billDate").value,
+  items,
+  total,
+  received,
+  due:Math.max(0,total-received),
+  createdAt:new Date().toISOString()
+ };
+
+ $("saveButton").disabled=true;
+ $("message").textContent="Saving...";
+
+ try{
+  if(dbReady){
+   await putInDB(bill);
+   bills.push(bill);
+   try{localSet(bills)}catch(e){console.warn(e)}
+  }else{
+   const updated=[...bills,bill];
+   localSet(updated);
+   bills=updated;
+  }
+
+  $("message").textContent="Bill saved successfully.";
+  alert("Bill successfully save ho gaya!");
+  resetBill();
+  renderDashboard();
+
+ }catch(error){
+  console.error(error);
+  alert("Bill save nahi hua. Browser storage check karein.");
+  $("message").textContent="Save failed.";
+ }finally{
+  $("saveButton").disabled=false;
+ }
+}
+
+function resetBill(){
+ $("customer").value="";
+ $("phone").value="";
+ $("received").value="0";
+ $("items").innerHTML="";
+
+ for(let i=0;i<7;i++)addItem();
+
+ $("billDate").value=new Date().toISOString().slice(0,10);
+ calculate();
+}
+
+function productDetails(items){
+ if(!Array.isArray(items))return "";
+
+ return `<details><summary>${items.length} Products - View</summary><div class="productDetails">`+
+ items.map(item=>`
+ <div><b>${escapeHTML(item.name)}</b><br>
+ Price: Rs. ${format(item.price)}</div><hr>`).join("")+
+ `</div></details>`;
+}
+
+function renderRecords(){
+ const query=$("search").value.trim().toLowerCase();
+
+ const found=bills.filter(b=>
+  String(b.id).includes(query)||
+  String(b.customer||"").toLowerCase().includes(query)||
+  String(b.phone||"").toLowerCase().includes(query)||
+  (Array.isArray(b.items)&&b.items.some(item=>String(item.name||"").toLowerCase().includes(query)))
+ );
+
+ $("records").innerHTML=found.length?found.slice().reverse().map(b=>`
+ <tr>
+ <td>#${b.id}</td>
+ <td>${escapeHTML(b.customer)}</td>
+ <td>${escapeHTML(b.phone||"-")}</td>
+ <td>${productDetails(b.items)}</td>
+ <td>Rs. ${format(b.total)}</td>
+ <td>Rs. ${format(b.received)}</td>
+ <td>Rs. ${format(b.due)}</td>
+ <td>${escapeHTML(b.date||"-")}</td>
+ <td><button class="danger" onclick="deleteBill(${Number(b.id)})">Delete</button></td>
+ </tr>`).join(""):`<tr><td colspan="9">No records found.</td></tr>`;
+}
+
+async function deleteBill(id){
+ if(!confirm("Kya aap ye record delete karna chahte hain?"))return;
+
+ try{
+  if(dbReady)await deleteFromDB(id);
+
+  bills=bills.filter(b=>Number(b.id)!==Number(id));
+  try{localSet(bills)}catch(e){}
+
+  renderRecords();
+  renderDashboard();
+ }catch(e){
+  alert("Record delete nahi ho saka.");
+ }
+}
+
+function renderDashboard(){
+ const total=bills.reduce((s,b)=>s+(Number(b.total)||0),0);
+ const received=bills.reduce((s,b)=>s+(Number(b.received)||0),0);
+ const due=bills.reduce((s,b)=>s+(Number(b.due)||0),0);
+
+ $("billCount").textContent=bills.length;
+ $("salesTotal").textContent="Rs. "+format(total);
+ $("receivedTotal").textContent="Rs. "+format(received);
+ $("dueTotal").textContent="Rs. "+format(due);
+
+ $("recentBills").innerHTML=bills.length?bills.slice().reverse().slice(0,5).map(b=>`
+ <tr><td>#${b.id}</td><td>${escapeHTML(b.customer)}</td>
+ <td>Rs. ${format(b.total)}</td><td>${escapeHTML(b.date||"-")}</td></tr>
+ `).join(""):`<tr><td colspan="4">No bills yet.</td></tr>`;
+}
+
+function exportCSV(){
+ if(!bills.length){
+  alert("Backup ke liye records nahi hain.");
+  return;
+ }
+
+ const rows=[["Bill No","Customer","Phone","Date","Product","Price","Bill Total","Received","Due"]];
+
+ bills.forEach(b=>(b.items||[]).forEach(item=>{
+  rows.push([b.id,b.customer,b.phone,b.date,item.name,item.price,b.total,b.received,b.due]);
+ }));
+
+ const csv=rows.map(row=>row.map(value=>'"'+String(value??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+
+ link.href=url;
+ link.download="Saqlain-Store-Backup.csv";
+ link.click();
+
+ URL.revokeObjectURL(url);
+}
+
+startApp();
+</script>
+</body>
+</html>
